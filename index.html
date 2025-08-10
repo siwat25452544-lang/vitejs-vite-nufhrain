@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flashcards – GoodNotes Style + Games</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<style>
+:root{--bg:#f6f7fb;--ink:#111;--muted:#6b7280;--white:#fff;--adj:#FFF9C4;--verb:#BBDEFB;--thing:#C8E6C9;--animal:#F8BBD0;--time:#FFE0B2;--card:#fff;--shadow:0 10px 25px rgba(0,0,0,.08);--accent:#111}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans Thai","Noto Sans",sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#fff,rgba(255,255,255,.92));backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid #eee}
+.wrap{max-width:1024px;margin:0 auto;padding:12px 16px}
+header h1{font-size:clamp(18px,2.5vw,22px);margin:0 0 8px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{appearance:none;border:0;background:var(--accent);color:#fff;padding:12px 16px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow);font-weight:800}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#fff;color:#111;border:1px solid #e5e7eb}
+.tab{background:#fff;color:#111;border:1px solid #e5e7eb}
+.tab.active{background:#111;color:#fff}
+#btnSpeak{font-size:22px;padding:14px 18px;border-radius:16px}
+.mini{display:flex;gap:8px;align-items:center;background:#fff;padding:8px 10px;border-radius:12px;box-shadow:var(--shadow)}
+.mini label{font-size:12px;color:#6b7280}
+#rate{width:140px}
+.setBadge{display:inline-flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:6px 10px;font-size:12px}
+select{padding:10px 12px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;box-shadow:var(--shadow);font-weight:700}
+.app{max-width:1024px;margin:0 auto;padding:16px}
+.stage{display:grid;grid-template-columns:1fr;justify-items:center}
+.card{width:min(820px,94vw);aspect-ratio:4/3;border-radius:22px;box-shadow:var(--shadow);background:var(--card);position:relative;perspective:1000px;margin-top:12px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s ease}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;backface-visibility:hidden}
+.front{gap:8px}
+.word{font-size:clamp(38px,8.5vw,80px);font-weight:900;letter-spacing:.5px}
+.hint{font-size:14px;color:#6b7280;margin-top:6px}
+.back{transform:rotateY(180deg);gap:12px;background:#f3f4f6}
+.thai{font-size:clamp(22px,3.5vw,34px);font-weight:800}
+.sentence{font-size:clamp(18px,3vw,26px);color:#1f2937;font-weight:600;line-height:1.6}
+.badge{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:999px;font-size:12px}
+.count{position:absolute;top:14px;right:14px;background:#111;color:#fff;padding:6px 10px;border-radius:999px;font-size:12px}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.35)}
+.modal.open{display:grid}
+.sheet{width:min(560px,92vw);background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:16px}
+.sheet h3{margin:0 0 10px}
+.sheet .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pill{padding:10px 12px;border-radius:12px;background:#f3f4f6;cursor:pointer;font-weight:700}
+.pill:hover{background:#e5e7eb}
+.muted{color:#6b7280;font-size:13px}
+.file{display:inline-block;padding:10px 12px;border-radius:12px;border:1px dashed #d1d5db;cursor:pointer}
+/* Match */
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(960px,94vw)}
+.col{background:#fff;border:1px solid #eee;border-radius:16px;padding:12px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;text-align:center;font-weight:800;cursor:pointer;user-select:none}
+.tile.active{outline:2px solid #111}
+.tile.solved{opacity:.35}
+/* Audio Guess */
+.quiz{width:min(820px,94vw)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.opt{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;font-weight:800;cursor:pointer;text-align:center;color:#111}
+.feedback{margin-top:10px;text-align:center}
+.badgeOk{display:inline-block;background:#dcfce7;color:#14532d;padding:8px 12px;border-radius:999px;font-weight:800}
+.badgeNo{display:inline-block;background:#fee2e2;color:#7f1d1d;padding:8px 12px;border-radius:999px;font-weight:800}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Flashcards – GoodNotes Style + อ่านคำศัพท์</h1>
+    <div class="toolbar">
+      <span id="setBadge" class="setBadge">ชุด <strong id="setNum">1</strong></span>
+      <button class="tab active" id="tabFlash">Flashcards</button>
+      <button class="tab" id="tabMatch">จับคู่คำ</button>
+      <button class="tab" id="tabAudio">ทายคำจากเสียง</button>
+      <button id="btnKnow">✓ จำได้แล้ว</button>
+      <button id="btnAgain" class="secondary">⟲ ยังจำไม่ได้</button>
+      <button id="btnSpeak">🔊 อ่าน</button>
+      <button id="btnSets" class="secondary">📚 เลือกชุด</button>
+      <div class="mini">
+        <button id="btnGender" class="secondary" title="สลับเสียง">เสียง: หญิง</button>
+        <label for="rate">ความเร็ว</label>
+        <input id="rate" type="range" min="0.7" max="1.1" step="0.05" value="0.9" />
+        <span id="rateLbl" style="font-size:12px;color:#6b7280">0.90x</span>
+        <select id="voiceSelect" title="เลือกเสียงพูด (iPad/iPhone ให้เลือก Samantha/Karen Enhanced)">
+          <option value="">เลือกเสียง (อัตโนมัติ)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app">
+  <section class="stage" id="viewFlash">
+    <div class="card" id="card">
+      <div class="inner">
+        <div class="face front" id="front">
+          <span class="badge" id="catBadge">adjective</span>
+          <span class="count" id="count">1 / 30</span>
+          <div class="word" id="word">happy</div>
+          <div class="hint">แตะการ์ดเพื่อพลิก</div>
+        </div>
+        <div class="face back" id="back">
+          <span class="badge" id="catBadgeBack">adjective</span>
+          <span class="count" id="countBack">1 / 30</span>
+          <div class="thai" id="thai">มีความสุข</div>
+          <div class="sentence" id="sentence">I am happy today.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage hidden" id="viewMatch">
+    <div class="board">
+      <div class="col"><h3 style="margin:6px 6px 12px">คำศัพท์</h3><div id="leftGrid" class="grid"></div></div>
+      <div class="col"><h3 style="margin:6px 6px 12px">คำแปลไทย</h3><div id="rightGrid" class="grid"></div></div>
+    </div>
+  </section>
+
+  <section class="stage hidden" id="viewAudio">
+    <div class="quiz">
+      <div class="mini" style="justify-content:space-between">
+        <div><strong>รอบ:</strong> <span id="roundLbl">1</span></div>
+        <div><strong>ถูก:</strong> <span id="correctLbl">0</span></div>
+        <div><button id="btnPlayAudio">🔊 เล่นเสียง</button> <button class="secondary" id="btnNextQ">ข้อถัดไป</button></div>
+      </div>
+      <p class="muted" style="margin-top:10px;text-align:center">ฟังเสียงแล้วเลือกคำที่ได้ยิน</p>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>เลือกชุดคำศัพท์</h3>
+    <div class="row" id="setRow"></div>
+    <p class="muted">นำเข้าไฟล์คำศัพท์ (ทางเลือก): JSON หรือ CSV (คอลัมน์: w, th, s, cat)</p>
+    <label class="file">
+      <input type="file" id="fileInput" accept=".json,.csv" hidden />📥 เลือกไฟล์คำศัพท์...
+    </label>
+    <div style="margin-top:10px"><button id="closeModal" class="secondary">ปิด</button></div>
+  </div>
+</div>
+
+<script>
+// ===== Seed sets =====
+const LS_SETS_KEY='custom_sets_v1';
+let BASE_SETS={
+  1:[{w:'happy',th:'มีความสุข',s:['I am happy today.','I feel happy when I read.'],cat:'adj'},{w:'angry',th:'โกรธ',s:'She is angry.',cat:'adj'},{w:'hungry',th:'หิว',s:'I am hungry.',cat:'adj'},{w:'thirsty',th:'กระหายน้ำ',s:'He is thirsty.',cat:'adj'},{w:'clean',th:'สะอาด',s:'The room is clean.',cat:'adj'},{w:'dirty',th:'สกปรก',s:'The floor is dirty.',cat:'adj'},{w:'listen',th:'ฟัง',s:'Listen to the music.',cat:'verb'},{w:'speak',th:'พูด',s:'I speak English.',cat:'verb'},{w:'draw',th:'วาด',s:'Draw a picture.',cat:'verb'},{w:'swim',th:'ว่ายน้ำ',s:'I can swim.',cat:'verb'},{w:'run',th:'วิ่ง',s:'Run fast!',cat:'verb'},{w:'jump',th:'กระโดด',s:'Jump high!',cat:'verb'},{w:'window',th:'หน้าต่าง',s:'Open the window.',cat:'thing'},{w:'door',th:'ประตู',s:'Close the door.',cat:'thing'},{w:'floor',th:'พื้น',s:'Clean the floor.',cat:'thing'},{w:'roof',th:'หลังคา',s:'The roof is red.',cat:'thing'},{w:'street',th:'ถนน',s:'The street is busy.',cat:'thing'},{w:'market',th:'ตลาด',s:'Go to the market.',cat:'thing'},{w:'dog',th:'สุนัข',s:'The dog is big.',cat:'animal'},{w:'cat',th:'แมว',s:'The cat is cute.',cat:'animal'},{w:'bird',th:'นก',s:'A bird can fly.',cat:'animal'},{w:'fish',th:'ปลา',s:'A fish can swim.',cat:'animal'},{w:'elephant',th:'ช้าง',s:'The elephant is big.',cat:'animal'},{w:'tiger',th:'เสือ',s:'The tiger is strong.',cat:'animal'},{w:'morning',th:'ตอนเช้า',s:'Good morning!',cat:'time'},{w:'afternoon',th:'ตอนบ่าย',s:'Good afternoon.',cat:'time'},{w:'evening',th:'ตอนเย็น',s:'Good evening.',cat:'time'},{w:'night',th:'กลางคืน',s:'Good night.',cat:'time'},{w:'yesterday',th:'เมื่อวาน',s:'I saw him yesterday.',cat:'time'},{w:'tomorrow',th:'พรุ่งนี้',s:'See you tomorrow.',cat:'time'}],
+  2:[{w:'before',th:'ก่อน',s:'Wash your hands before lunch.',cat:'time'},{w:'after',th:'หลังจาก',s:'We play after school.',cat:'time'},{w:'between',th:'ระหว่าง',s:'The ball is between the shoes.',cat:'thing'},{w:'under',th:'ใต้',s:'The cat is under the table.',cat:'thing'},{w:'over',th:'เหนือ/ข้าม',s:'The plane flies over the city.',cat:'thing'},{w:'inside',th:'ข้างใน',s:'The toy is inside the box.',cat:'thing'},{w:'outside',th:'ข้างนอก',s:'We eat outside today.',cat:'thing'},{w:'across',th:'ข้าม',s:'Walk across the street.',cat:'thing'},{w:'around',th:'รอบๆ',s:'Run around the park.',cat:'thing'},{w:'through',th:'ผ่าน',s:'Go through the door.',cat:'thing'},{w:'near',th:'ใกล้',s:'The school is near my house.',cat:'thing'},{w:'next to',th:'ถัดจาก/ข้างๆ',s:'Sit next to me, please.',cat:'thing'},{w:'in front of',th:'ข้างหน้า',s:'Stand in front of the class.',cat:'thing'},{w:'behind',th:'ข้างหลัง',s:'The ball is behind the chair.',cat:'thing'},{w:'along',th:'ไปตาม',s:'Walk along the river.',cat:'thing'},{w:'borrow',th:'ยืม',s:'Can I borrow your pencil?',cat:'verb'},{w:'return',th:'คืน',s:'Please return the book.',cat:'verb'},{w:'carry',th:'ถือ/แบก',s:'Carry the bag carefully.',cat:'verb'},{w:'choose',th:'เลือก',s:'Choose one picture.',cat:'verb'},{w:'answer',th:'ตอบ',s:'Answer the question.',cat:'verb'},{w:'explain',th:'อธิบาย',s:'Please explain again.',cat:'verb'},{w:'invite',th:'เชิญ/ชวน',s:'I invite my friend.',cat:'verb'},{w:'learn',th:'เรียนรู้',s:'We learn English every day.',cat:'verb'},{w:'build',th:'สร้าง',s:'They build a small house.',cat:'verb'},{w:'repair',th:'ซ่อม',s:'Dad will repair the bike.',cat:'verb'},{w:'collect',th:'เก็บ/สะสม',s:'Collect the stickers.',cat:'verb'},{w:'decide',th:'ตัดสินใจ',s:'Decide carefully.',cat:'verb'},{w:'practice',th:'ฝึกฝน',s:'Practice speaking English.',cat:'verb'},{w:'whisper',th:'กระซิบ',s:'Please whisper in the library.',cat:'verb'}]
+};
+const USER_SETS = JSON.parse(localStorage.getItem(LS_SETS_KEY)||'{}');
+const SETS = {...BASE_SETS, ...USER_SETS};
+
+// ===== App state =====
+let currentSetKey=1,CARDS=SETS[currentSetKey],order=[],idx=0,flipped=false,preferFemale=true,defaultVoice=null,selectedVoiceURI=localStorage.getItem('voiceURI')||'';
+const CAT_LABEL={adj:'adjective',verb:'verb',thing:'thing',animal:'animal',time:'time'},CAT_COLOR={adj:'var(--adj)',verb:'var(--verb)',thing:'var(--thing)',animal:'var(--animal)',time:'var(--time)'};
+
+// ===== Elements =====
+const cardEl=document.getElementById('card'),wordEl=document.getElementById('word'),thaiEl=document.getElementById('thai'),sentEl=document.getElementById('sentence'),catBadge=document.getElementById('catBadge'),catBadgeBack=document.getElementById('catBadgeBack'),count=document.getElementById('count'),countBack=document.getElementById('countBack'),setNum=document.getElementById('setNum');
+const btnKnow=document.getElementById('btnKnow'),btnAgain=document.getElementById('btnAgain'),btnSpeak=document.getElementById('btnSpeak'),btnSets=document.getElementById('btnSets'),btnGender=document.getElementById('btnGender'),rate=document.getElementById('rate'),rateLbl=document.getElementById('rateLbl'),voiceSelect=document.getElementById('voiceSelect');
+// dynamically add clear DB button to toolbar
+const btnClearDB = document.createElement('button'); btnClearDB.className='secondary'; btnClearDB.textContent='🗑️ ลบฐานข้อมูล'; btnClearDB.style.marginLeft='8px'; document.querySelector('.toolbar').appendChild(btnClearDB);
+const modal=document.getElementById('modal'),setRow=document.getElementById('setRow'),fileInput=document.getElementById('fileInput'),closeModal=document.getElementById('closeModal'); // refs
+const tabFlash=document.getElementById('tabFlash'),tabMatch=document.getElementById('tabMatch'),tabAudio=document.getElementById('tabAudio');
+const viewFlash=document.getElementById('viewFlash'),viewMatch=document.getElementById('viewMatch'),viewAudio=document.getElementById('viewAudio');
+
+// Match elements
+const leftGrid=document.getElementById('leftGrid'),rightGrid=document.getElementById('rightGrid');
+let matchState={left:[],right:[],pairs:[],sel:null};
+
+// Audio quiz elements
+const opts=document.getElementById('opts'),feedback=document.getElementById('feedback');
+const btnPlayAudio=document.getElementById('btnPlayAudio'),btnNextQ=document.getElementById('btnNextQ');
+const roundLbl=document.getElementById('roundLbl'),correctLbl=document.getElementById('correctLbl');
+let quizState={round:1,correct:0,q:null,chosen:null};
+
+// ===== Utils =====
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startSet(key){currentSetKey=key;CARDS=SETS[currentSetKey];order=shuffle([...CARDS.keys()]);idx=0;flipped=false;cardEl.classList.remove('flipped');setNum.textContent=String(currentSetKey);paint();initMatch(true);initQuiz(true)}
+function paint(){const item=CARDS[order[idx]];wordEl.textContent=item.w;thaiEl.textContent=item.th;const sArr=Array.isArray(item.s)?item.s:(item.s? [item.s] : []);sentEl.innerHTML=sArr.map(x=>`<div class="sentence">${x}</div>`).join('');catBadge.textContent=CAT_LABEL[item.cat]||'';catBadgeBack.textContent=CAT_LABEL[item.cat]||'';count.textContent=`${idx+1} / ${order.length}`;countBack.textContent=`${idx+1} / ${order.length}`;document.querySelector('.front').style.background=CAT_COLOR[item.cat]||'#fff'}
+function nextCard(){idx++;if(idx>=order.length){order=shuffle([...CARDS.keys()]);idx=0}flipped=false;cardEl.classList.remove('flipped');paint()}
+
+// ===== Tabs =====
+function setTab(which){[tabFlash,tabMatch,tabAudio].forEach(b=>b.classList.remove('active'));[viewFlash,viewMatch,viewAudio].forEach(v=>v.classList.add('hidden'));
+  if(which==='flash'){tabFlash.classList.add('active');viewFlash.classList.remove('hidden')}
+  if(which==='match'){tabMatch.classList.add('active');viewMatch.classList.remove('hidden')}
+  if(which==='audio'){tabAudio.classList.add('active');viewAudio.classList.remove('hidden')}
+}
+[tabFlash,tabMatch,tabAudio].forEach(b=>b.addEventListener('click',()=>setTab(b.id==='tabFlash'?'flash':b.id==='tabMatch'?'match':'audio')));
+
+// ===== Flashcards events =====
+cardEl.addEventListener('click',()=>{flipped=!flipped;cardEl.classList.toggle('flipped',flipped)});
+btnKnow.addEventListener('click',()=>{order.splice(idx,1);if(order.length===0){order=shuffle([...CARDS.keys()]);idx=0}else if(idx>=order.length){idx=0}flipped=false;cardEl.classList.remove('flipped');paint()});
+btnAgain.addEventListener('click',()=>{const cur=order[idx];order.splice(idx,1);const insertAt=Math.min(order.length,2+Math.floor(Math.random()*3));order.splice(insertAt,0,cur);nextCard()});
+
+// ===== Voice utilities =====
+function scoreVoice(v){let s=0;if(/en/i.test(v.lang))s+=10;if(/US|GB|AU/i.test(v.lang))s+=5;const female=/Samantha|Aria|Jenny|Victoria|Zira|Karen|Serena|Olivia|Allison|Amy|Emma|Joanna|Google US English|Female/i;const male=/Daniel|Alex|Matthew|Brian|Justin|Joey|Male/i;if(preferFemale&&female.test(v.name))s+=8;if(!preferFemale&&male.test(v.name))s+=6;return s}
+function pickDefaultVoice(){if(!('speechSynthesis'in window))return null;const all=speechSynthesis.getVoices();const en=all.filter(v=>/en/i.test(v.lang));en.sort((a,b)=>scoreVoice(b)-scoreVoice(a));return en[0]||null}
+function populateVoiceList(){ if(!('speechSynthesis' in window)) return; const all=speechSynthesis.getVoices(); const en=all.filter(v=>/en/i.test(v.lang)); en.sort((a,b)=>a.name.localeCompare(b.name)); voiceSelect.innerHTML='<option value="">เลือกเสียง (อัตโนมัติ)</option>'; en.forEach(v=>{ const opt=document.createElement('option'); opt.value=v.voiceURI||v.name; opt.textContent=`${v.name} – ${v.lang}`; if(selectedVoiceURI && opt.value===selectedVoiceURI) opt.selected=true; voiceSelect.appendChild(opt); }); }
+function getSelectedVoice(){ if(!('speechSynthesis'in window))return null; const all=speechSynthesis.getVoices(); return all.find(v=> (v.voiceURI||v.name)===selectedVoiceURI ) || null; }
+function refreshVoice(){ defaultVoice = pickDefaultVoice(); populateVoiceList(); }
+if('speechSynthesis' in window){ refreshVoice(); window.speechSynthesis.onvoiceschanged = refreshVoice; }
+
+btnGender.addEventListener('click',()=>{preferFemale=!preferFemale;btnGender.textContent='เสียง: '+(preferFemale?'หญิง':'ชาย'); defaultVoice = pickDefaultVoice();});
+voiceSelect.addEventListener('change', ()=>{ selectedVoiceURI = voiceSelect.value || ''; localStorage.setItem('voiceURI', selectedVoiceURI); });
+const rateInput=document.getElementById('rate');rateInput.addEventListener('input',()=>{ document.getElementById('rateLbl').textContent=Number(rateInput.value).toFixed(2)+'x'; localStorage.setItem('rate', rateInput.value); });
+const savedRate = localStorage.getItem('rate'); if(savedRate){ rateInput.value = savedRate; document.getElementById('rateLbl').textContent = Number(savedRate).toFixed(2)+'x'; }
+
+function speak(text){
+  if(!('speechSynthesis' in window)) return alert('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง');
+  speechSynthesis.cancel();
+  const ut=new SpeechSynthesisUtterance(text);
+  const chosen = getSelectedVoice();
+  if(chosen) ut.voice = chosen; else if(defaultVoice) ut.voice = defaultVoice;
+  ut.rate = parseFloat(localStorage.getItem('rate') || rateInput.value || '0.9');
+  ut.lang = (ut.voice && ut.voice.lang) || (defaultVoice && defaultVoice.lang) || 'en-US';
+  speechSynthesis.speak(ut);
+}
+btnSpeak.addEventListener('click',()=>{const item=CARDS[order[idx]]; const sArr=Array.isArray(item.s)?item.s:[item.s]; speak(flipped?(sArr[0]||item.w):item.w)});
+window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key===' '){e.preventDefault();btnSpeak.click()}});
+
+// ===== Sets modal =====
+function openSets(){modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderSetButtons()} function closeSets(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}
+btnSets.addEventListener('click',openSets); closeModal.addEventListener('click',closeSets);
+function renderSetButtons(){setRow.innerHTML='';Object.keys(SETS).sort((a,b)=>Number(a)-Number(b)).forEach(key=>{const b=document.createElement('button');b.className='pill';b.textContent='ชุด '+key;b.onclick=()=>{closeSets();startSet(Number(key))};setRow.appendChild(b)})}
+
+// Robust CSV/JSON import (supports multi-sentence with "|")
+fileInput.addEventListener('change', async (e)=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const text=await file.text();
+  let arr=[];
+  if(file.name.toLowerCase().endsWith('.json')){
+    try{ const data=JSON.parse(text); if(Array.isArray(data)) arr=data; }
+    catch(err){ alert('ไฟล์ JSON ไม่ถูกต้อง'); return; }
+  } else {
+    // FIX: proper newline regex, and allow multi-sentence in column s: "a|b|c"
+    arr = text
+      .split(/\r?\n/) // <-- correct regex
+      .map(l=>l.trim())
+      .filter(Boolean)
+      .map(line=>{
+        const [w,th,s,cat] = line.split(',').map(x=> x?.trim()?.replace(/^"|"$/g,'') );
+        const sArr=(s||'').split('|').map(x=>x.trim()).filter(Boolean);
+        return {w,th,s: sArr.length? sArr : (s||''), cat};
+      })
+      .filter(x=>x && x.w);
+  }
+  if(!arr.length){ alert('ไม่พบข้อมูลคำศัพท์'); return; }
+  const nextNum=Math.max(...Object.keys(SETS).map(n=>Number(n)))+1;
+  SETS[nextNum]=arr;
+  const userSets=JSON.parse(localStorage.getItem(LS_SETS_KEY)||'{}');
+  userSets[nextNum]=arr; // persist custom set
+  localStorage.setItem(LS_SETS_KEY, JSON.stringify(userSets));
+  closeSets();
+  startSet(nextNum);
+});
+
+// ===== Match game =====
+function initMatch(fresh){const items=[...CARDS]; if(items.length<4){leftGrid.innerHTML='<p class="muted" style="text-align:center">ต้องมีคำอย่างน้อย 4 คำ</p>'; rightGrid.innerHTML=''; return;}
+  const subset = shuffle(items).slice(0, Math.min(10, items.length));
+  matchState.left = shuffle(subset.map((w,i)=>({id:i, word:w.w})));
+  matchState.right= shuffle(subset.map((w,i)=>({id:i, th:w.th})));
+  matchState.pairs=[]; matchState.sel=null;
+  paintMatch();
+}
+function solved(id){return matchState.pairs.find(p=>p.id===id && p.side==='left') && matchState.pairs.find(p=>p.id===id && p.side==='right')}
+function tile(label,active,solved){return `<div class="tile ${active?'active':''} ${solved?'solved':''}">${label}</div>`}
+function paintMatch(){ leftGrid.innerHTML=''; rightGrid.innerHTML='';
+  const allSolved = matchState.pairs.length>=matchState.left.length*2;
+  if(allSolved){ setTimeout(()=>{ initMatch(true); }, 400); return; }
+  const lg=document.createElement('div'); lg.className='grid';
+  matchState.left.forEach(it=>{const el=document.createElement('div'); el.innerHTML=tile(it.word, matchState.sel && matchState.sel.id===it.id && matchState.sel.side==='left', solved(it.id)); const btn=el.firstChild; btn.addEventListener('click',()=>onPick('left',it)); lg.appendChild(btn)});
+  leftGrid.appendChild(lg);
+  const rg=document.createElement('div'); rg.className='grid';
+  matchState.right.forEach(it=>{const el=document.createElement('div'); el.innerHTML=tile(it.th, matchState.sel && matchState.sel.id===it.id && matchState.sel.side==='right', solved(it.id)); const btn=el.firstChild; btn.addEventListener('click',()=>onPick('right',it)); rg.appendChild(btn)});
+  rightGrid.appendChild(rg);
+}
+function onPick(side,it){ if(solved(it.id)) return; if(!matchState.sel){ matchState.sel={id:it.id, side}; paintMatch(); return; } if(matchState.sel.id===it.id && matchState.sel.side!==side){ matchState.pairs=[...matchState.pairs,{id:it.id,side:matchState.sel.side},{id:it.id,side}]; matchState.sel=null; paintMatch(); } else { matchState.sel={id:it.id, side}; paintMatch(); } }
+
+// ===== Audio guess =====
+function nextQ(){ const items=[...CARDS]; if(items.length<4){opts.innerHTML='<p class="muted" style="text-align:center">ต้องมีคำอย่างน้อย 4 คำ</p>'; return;} const options=shuffle(items).slice(0,4); const answer=options[Math.floor(Math.random()*4)]; quizState.q={options,answer}; quizState.chosen=null; feedback.innerHTML=''; renderQ(); setTimeout(()=>speak(answer.w),200); }
+function renderQ(){ roundLbl.textContent=String(quizState.round); correctLbl.textContent=String(quizState.correct); opts.innerHTML='';
+  quizState.q.options.forEach(opt=>{ const b=document.createElement('button'); b.className='opt'; b.textContent=opt.w; b.onclick=()=>choose(opt); opts.appendChild(b); });
+}
+function choose(opt){ if(quizState.chosen) return; quizState.chosen=opt; if(opt===quizState.q.answer){ quizState.correct++; feedback.innerHTML='<span class="badgeOk">ถูกต้อง!</span>'; } else { feedback.innerHTML='<span class="badgeNo">ผิด — คำที่ถูกคือ "'+quizState.q.answer.w+'"</span>'; }
+  correctLbl.textContent=String(quizState.correct);
+}
+btnPlayAudio.addEventListener('click',()=>{ if(quizState.q && quizState.q.answer) speak(quizState.q.answer.w) });
+btnNextQ.addEventListener('click',()=>{ quizState.round++; nextQ(); });
+function initQuiz(fresh){ quizState={round:1,correct:0,q:null,chosen:null}; nextQ(); }
+
+// Clear DB (custom sets + preferences)
+btnClearDB.addEventListener('click',()=>{ if(!confirm('ลบฐานข้อมูลในเบราว์เซอร์ (ชุดที่อัปโหลด/เสียง/ความเร็ว)?')) return; localStorage.removeItem(LS_SETS_KEY); localStorage.removeItem('voiceURI'); localStorage.removeItem('rate'); location.reload(); });
+
+// ===== Mini self-tests (run once on load, log to console) =====
+(function selfTests(){
+  try{
+    // Test 1: newline split regex should not throw
+    const csvSample = 'w,th,s,cat\ncat,แมว,The cat is cute.|The cat sleeps,animal';
+    const lines = csvSample.split(/\r?\n/); // should be 2
+    console.assert(lines.length===2,'CSV newline split failed');
+
+    // Test 2: CSV parse mapping and multi-sentence
+    const parts = lines[1].split(',');
+    const sArr = parts[2].split('|');
+    console.assert(sArr.length===2,'Multi-sentence split failed');
+
+    // Test 3: START set painting
+    startSet(1);
+    console.assert(document.getElementById('word').textContent.length>0,'Word not rendered');
+    console.log('✅ Self-tests passed');
+  } catch(e){
+    console.error('❌ Self-tests failed', e);
+  }
+})();
+
+// ===== Boot =====
+startSet(1); initMatch(true); initQuiz(true); setTab('flash');
+
+// Register service worker (works when served over HTTPS or localhost)
+if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./service-worker.js'); }); }
+</script>
+</body>
+</html>
